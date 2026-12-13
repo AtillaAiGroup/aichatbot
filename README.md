@@ -1,71 +1,138 @@
-<a href="https://chat.vercel.ai/">
-  <img alt="Next.js 14 and App Router-ready Chatbot." src="app/(chat)/opengraph-image.png">
-  <h1 align="center">Chatbot</h1>
-</a>
+<div align="center">
 
-<p align="center">
-    Chatbot (formerly AI Chatbot) is a free, open-source template built with Next.js and the AI SDK that helps you quickly build powerful chatbot applications.
-</p>
+<img alt="AI Chatbot" src="app/(chat)/opengraph-image.png" width="720" />
 
-<p align="center">
-  <a href="https://chatbot.dev"><strong>Read Docs</strong></a> ·
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#model-providers"><strong>Model Providers</strong></a> ·
-  <a href="#deploy-your-own"><strong>Deploy Your Own</strong></a> ·
-  <a href="#running-locally"><strong>Running locally</strong></a>
-</p>
-<br/>
+# AI Chatbot
+
+**A production-grade, full-stack AI chatbot application — streaming chat, tool calling,
+artifacts, auth, and persistent history — built on Next.js 16 and the Vercel AI SDK.**
+
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
+[![AI SDK](https://img.shields.io/badge/AI_SDK-6-blue)](https://ai-sdk.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![License](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
+[![AtillAI](https://img.shields.io/badge/By-AtillAI-orange)](https://atillai.ir)
+
+[Features](#features) · [Architecture](#architecture) · [Quickstart](#quickstart) ·
+[Configuration](#configuration) · [Docs](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+> **Attribution.** This repository is AtillAI's maintained deployment of the open-source
+> [Vercel AI Chatbot template](https://github.com/vercel/ai-chatbot) (Apache-2.0, © Vercel, Inc. —
+> see [LICENSE](LICENSE)). We keep upstream attribution intact and document our configuration,
+> deployment, and product direction on top of it. If you want the pristine template, start upstream;
+> if you want a ready-to-run, documented instance with a roadmap toward Persian-first chat, start here.
+
+## Why this repo
+
+Most chatbot demos stop at a text box and an API call. This application is the whole product
+surface around the model:
+
+- **Streaming, resumable responses** — answers stream token-by-token and survive page reloads
+  (Redis-backed resumable streams).
+- **Generative UI & artifacts** — the model can create and edit documents, code, spreadsheets,
+  and images in a side panel, not just reply with text.
+- **Tool calling** — weather, document creation/update, and suggestion tools wired through the
+  AI SDK's unified tool interface.
+- **Real accounts & history** — Auth.js authentication, per-user chat history in Postgres
+  (Neon serverless), file uploads to Vercel Blob.
+- **Model-agnostic** — Vercel AI Gateway routing (xAI models by default) with a one-line switch
+  to OpenAI, Anthropic, Cohere, Fireworks, and other AI SDK providers.
 
 ## Features
 
-- [Next.js](https://nextjs.org) App Router
-  - Advanced routing for seamless navigation and performance
-  - React Server Components (RSCs) and Server Actions for server-side rendering and increased performance
-- [AI SDK](https://ai-sdk.dev/docs/introduction)
-  - Unified API for generating text, structured objects, and tool calls with LLMs
-  - Hooks for building dynamic chat and generative user interfaces
-  - Supports xAI (default), OpenAI, Fireworks, and other model providers
-- [shadcn/ui](https://ui.shadcn.com)
-  - Styling with [Tailwind CSS](https://tailwindcss.com)
-  - Component primitives from [Radix UI](https://radix-ui.com) for accessibility and flexibility
-- Data Persistence
-  - [Neon Serverless Postgres](https://vercel.com/marketplace/neon) for saving chat history and user data
-  - [Vercel Blob](https://vercel.com/storage/blob) for efficient file storage
-- [Auth.js](https://authjs.dev)
-  - Simple and secure authentication
+| Area | What's inside |
+| --- | --- |
+| Framework | Next.js 16 App Router, React Server Components, Server Actions, Turbopack dev |
+| AI layer | AI SDK 6 — `streamText`, tool calls, structured objects, `useChat` hooks |
+| Models | AI Gateway (default: `grok-2-vision-1212`, `grok-3-mini`); any AI SDK provider |
+| UI | shadcn/ui + Radix primitives, Tailwind CSS 4, dark/light themes, KaTeX math, syntax highlighting (Shiki/CodeMirror), ProseMirror editor |
+| Data | Neon Serverless Postgres + Drizzle ORM (migrations included), Vercel Blob uploads |
+| Auth | Auth.js (NextAuth v5 beta), guest + credential flows |
+| Reliability | Resumable streams (Redis), OpenTelemetry instrumentation, Playwright end-to-end tests |
+| Quality | Biome/Ultracite lint & format, TypeScript strict, CI on every push |
 
-## Model Providers
+## Architecture
 
-This template uses the [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) to access multiple AI models through a unified interface. The default configuration includes [xAI](https://x.ai) models (`grok-2-vision-1212`, `grok-3-mini`) routed through the gateway.
+```mermaid
+flowchart LR
+    U[Browser<br/>React 19 + useChat] -->|streaming request| A[Next.js App Router<br/>Server Actions / Route Handlers]
+    A --> G[AI Gateway<br/>model routing]
+    G --> M1[xAI Grok]
+    G --> M2[OpenAI / Anthropic / …]
+    A --> T[Tools<br/>weather · documents · suggestions]
+    A --> DB[(Neon Postgres<br/>Drizzle ORM)]
+    A --> B[Vercel Blob<br/>file uploads]
+    A --> R[(Redis<br/>resumable streams)]
+    A --> AU[Auth.js<br/>sessions]
+```
 
-### AI Gateway Authentication
+Deeper dive: [docs/architecture.md](docs/architecture.md) ·
+[docs/roadmap.md](docs/roadmap.md) (Persian-first UX, RAG over private documents, AtillAI Nilix integration).
 
-**For Vercel deployments**: Authentication is handled automatically via OIDC tokens.
+## Quickstart
 
-**For non-Vercel deployments**: You need to provide an AI Gateway API key by setting the `AI_GATEWAY_API_KEY` environment variable in your `.env.local` file.
+Prerequisites: Node.js 20+, [pnpm](https://pnpm.io) 9, a Postgres database (Neon free tier works),
+and an AI Gateway API key (or a Vercel deployment, where OIDC handles it).
 
-With the [AI SDK](https://ai-sdk.dev/docs/introduction), you can also switch to direct LLM providers like [OpenAI](https://openai.com), [Anthropic](https://anthropic.com), [Cohere](https://cohere.com/), and [many more](https://ai-sdk.dev/providers/ai-sdk-providers) with just a few lines of code.
+```bash
+git clone https://github.com/AtillaAiGroup/aichatbot.git
+cd aichatbot
+cp .env.example .env.local   # fill in the variables below
+pnpm install
+pnpm db:migrate              # create tables
+pnpm dev                     # http://localhost:3000
+```
 
-## Deploy Your Own
+### Configuration
 
-You can deploy your own version of Chatbot to Vercel with one click:
+| Variable | Purpose |
+| --- | --- |
+| `AUTH_SECRET` | Auth.js session secret (`openssl rand -base64 32`) |
+| `AI_GATEWAY_API_KEY` | AI Gateway key (not needed on Vercel — OIDC is automatic) |
+| `POSTGRES_URL` | Neon/Postgres connection string |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob uploads |
+| `REDIS_URL` | Resumable streams |
+
+Never commit `.env.local`. See `.env.example` for the annotated list.
+
+### Scripts
+
+```bash
+pnpm dev          # Turbopack dev server
+pnpm build        # migrate + production build
+pnpm lint         # Ultracite/Biome check
+pnpm format       # auto-fix formatting
+pnpm test         # Playwright end-to-end tests
+pnpm db:studio    # Drizzle Studio
+```
+
+## Deploy
+
+One-click on Vercel (creates the Blob store and wires OIDC for the gateway):
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/templates/next.js/chatbot)
 
-## Running locally
+## Roadmap
 
-You will need to use the environment variables [defined in `.env.example`](.env.example) to run Chatbot. It's recommended you use [Vercel Environment Variables](https://vercel.com/docs/projects/environment-variables) for this, but a `.env` file is all that is necessary.
+- Persian (RTL) interface and Persian system prompts as a first-class locale
+- RAG mode: chat over your own documents with citations (AtillAI document-intelligence stack)
+- Self-hosted model providers (Ollama/vLLM) alongside the gateway
+- Usage analytics and per-user rate limits
 
-> Note: You should not commit your `.env` file or it will expose secrets that will allow others to control access to your various AI and authentication provider accounts.
+Details and status: [docs/roadmap.md](docs/roadmap.md).
 
-1. Install Vercel CLI: `npm i -g vercel`
-2. Link local instance with Vercel and GitHub accounts (creates `.vercel` directory): `vercel link`
-3. Download your environment variables: `vercel env pull`
+## Contributing
 
-```bash
-pnpm install
-pnpm db:migrate # Setup database or apply latest database changes
-pnpm dev
-```
+Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Please keep upstream attribution and the Apache-2.0 license intact.
 
-Your app template should now be running on [localhost:3000](http://localhost:3000).
+## License
+
+Apache-2.0. Original template © Vercel, Inc. — see [LICENSE](LICENSE).
+
+---
+
+Built and maintained by **[AtillAI](https://atillai.ir)** — production AI systems, Persian-first.
+More open source: [github.com/AtillaAiGroup](https://github.com/AtillaAiGroup).
