@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="AI Chatbot" src="app/(chat)/opengraph-image.png" width="720" />
+![AI Chatbot overview — streaming chat, tool calling and artifacts panel](docs/assets/overview.svg)
 
 # AI Chatbot
 
@@ -17,6 +17,8 @@ artifacts, auth, and persistent history — built on Next.js 16 and the Vercel A
 [Configuration](#configuration) · [Docs](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
+
+![AI Chatbot architecture — client, server, AI Gateway and data layers](docs/assets/architecture.svg)
 
 > **Attribution.** This repository is AtillAI's maintained deployment of the open-source
 > [Vercel AI Chatbot template](https://github.com/vercel/ai-chatbot) (Apache-2.0, © Vercel, Inc. —
